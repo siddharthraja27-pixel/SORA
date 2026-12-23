@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+.next-test/
+.vercel/
+.env*
+/data/
+*.zip
+*.building
+.playwright-mcp/
+*.tsbuildinfo
+frontend/AGENTS.md
