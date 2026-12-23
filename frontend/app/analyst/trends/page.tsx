@@ -4,6 +4,7 @@ import { SERIES_COLORS, useApi } from "@/lib/api";
 import { useSora } from "@/lib/state";
 import { ChartFrame, Lines } from "@/components/charts";
 import { DateRange, PollutantSelect } from "@/components/controls";
+import { dailyCsv } from "@/lib/local";
 
 export default function Trends() {
   const { meta, station } = useSora();
@@ -56,7 +57,13 @@ export default function Trends() {
           <Lines data={data} x="date" unit={spec.unit} refs={resolution === "hourly" ? [] : refs} height={380} series={slots.map((id, i) => ({ key: String(id), name: name(id), color: SERIES_COLORS[i] }))} />
         </ChartFrame>
       )}
-      <a className="inline-block text-sm font-semibold text-teal underline" href={`/api/export?station=${station}&start=${range[0]}&end=${range[1]}`}>Download daily values for {name(station)} (CSV)</a>
+      <button className="text-sm font-semibold text-teal underline" onClick={async () => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([await dailyCsv(station, range[0], range[1])], { type: "text/csv" }));
+        link.download = `sora_${station}_daily.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }}>Download daily values for {name(station)} (CSV)</button>
     </div>
   );
 }

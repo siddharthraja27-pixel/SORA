@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { query } from "./local";
 
 export type Pollutant = { key: string; label: string; name: string; unit: string; plain: string; who: number | null; naaqs: number | null; whoAnnual: number | null; naaqsAnnual: number | null };
 export type Station = { id: number; name: string; city: string; agency: string; lat: number; lon: number; coverage: number; lastDay: string | null; missing: string[] };
@@ -26,16 +27,13 @@ export function useApi<T>(url: string | null) {
   const [state, setState] = useState<{ url: string | null; data?: T; error?: string }>({ url: null });
   useEffect(() => {
     if (!url) return;
+    // Alert statuses change as the person edits them, so that one is always read fresh.
     if (cache.has(url)) { setState({ url, data: cache.get(url) as T }); return; }
-    const abort = new AbortController();
-    fetch(url, { signal: abort.signal })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(r.status >= 500 ? "The SORA data service isn't responding. Start the API, then reload." : (await r.json()).detail);
-        return r.json();
-      })
-      .then((data) => { cache.set(url, data); setState({ url, data }); })
-      .catch((e) => { if (e.name !== "AbortError") setState({ url, error: e.message }); });
-    return () => abort.abort();
+    let stale = false;
+    query(url)
+      .then((data) => { if (!url.startsWith("/api/alerts")) cache.set(url, data); if (!stale) setState({ url, data }); })
+      .catch((e) => { if (!stale) setState({ url, error: e.message }); });
+    return () => { stale = true; };
   }, [url]);
   const current = state.url === url;
   // Previous data stays on screen while the next request loads, so controls don't make the page jump.

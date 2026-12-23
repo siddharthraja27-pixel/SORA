@@ -17,7 +17,7 @@ def notifications(store, station_id: int, start: pd.Timestamp, end: pd.Timestamp
     for first, last, length in _runs((daily.category >= 4).fillna(False)):
         if start <= last and first <= end:
             worst = int(daily.category[first:last].max())
-            out.append({"type": "health", "date": str(first.date()), "severity": worst,
+            out.append({"type": "health", "date": str(first.date()), "end": str(last.date()), "severity": worst,
                         "title": f"Very poor or worse air for {length} day{'s' if length > 1 else ''}",
                         "detail": f"{first:%d %b %Y} to {last:%d %b %Y}. Worst: {CATEGORIES[worst].lower()}, index {int(daily.aqi[first:last].max())}."})
     found = store.anomalies
@@ -25,13 +25,13 @@ def notifications(store, station_id: int, start: pd.Timestamp, end: pd.Timestamp
     for row in found.itertuples():
         spec = POLLUTANTS[row.pollutant]
         digits = 2 if row.pollutant == "co" else 0
-        out.append({"type": "anomaly", "date": str(row.date.date()), "severity": None,
+        out.append({"type": "anomaly", "date": str(row.date.date()), "end": str(row.date.date()), "severity": None,
                     "title": f"Unusual {spec['label']} for the season",
                     "detail": f"{row.value:.{digits}f} {spec['unit']} against a typical {row.typical:.{digits}f} "
                               f"(robust z {row.z:.1f}, {row.scope})."})
     for first, last, length in _runs(daily.pm25.isna()):
         if length >= 7 and start <= last and first <= end:
-            out.append({"type": "data", "date": str(first.date()), "severity": None,
+            out.append({"type": "data", "date": str(first.date()), "end": str(last.date()), "severity": None,
                         "title": f"No usable PM2.5 for {length} days",
                         "detail": f"{first:%d %b %Y} to {last:%d %b %Y}."})
     return sorted(out, key=lambda n: n["date"], reverse=True)

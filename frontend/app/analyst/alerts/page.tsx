@@ -4,9 +4,10 @@ import { useState } from "react";
 import { longDate, useApi } from "@/lib/api";
 import { useSora } from "@/lib/state";
 import { PageHead, Tabs } from "@/components/controls";
+import { saveCase } from "@/lib/local";
 
 type Alert = { id: string; type: "anomaly" | "episode"; station: number; date: string; end: string; pollutant: string; title: string; detail: string; status: string; note: string; updated: string | null };
-type Result = { recentFrom: string; statuses: string[]; rows: Alert[]; readOnly: boolean };
+type Result = { recentFrom: string; statuses: string[]; rows: Alert[] };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export default function Alerts() {
@@ -20,12 +21,11 @@ export default function Alerts() {
   if (!data) return <p className="text-muted">Collecting alerts…</p>;
   const rows = data.rows.map((r) => ({ ...r, ...edits[r.id] }))
     .filter((r) => (when === "active" ? r.end >= data.recentFrom : r.end < data.recentFrom) && (status === "any" || r.status === status));
-  const save = async (alert: Alert, change: Partial<Alert>) => {
+  const save = (alert: Alert, change: Partial<Alert>) => {
     const next = { ...alert, ...change };
-    const response = await fetch("/api/alerts/case", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: next.id, status: next.status, note: next.note }) }).catch(() => null);
-    if (!response?.ok) { setFailed("That change wasn't saved. Check the data service and try again."); return; }
+    try { saveCase(next.id, next.status, next.note); } catch { setFailed("That change wasn't saved. This browser is blocking storage."); return; }
     setFailed("");
-    setEdits((e) => ({ ...e, [next.id]: { status: next.status, note: next.note, updated: new Date().toISOString() } }));
+    setEdits((e) => ({ ...e, [next.id]: { status: next.status, note: next.note } }));
   };
   return (
     <div>
@@ -43,14 +43,14 @@ export default function Alerts() {
             <tr key={r.id}>
               <td>{longDate(r.date)}{r.end !== r.date && <span className="block text-muted">to {longDate(r.end)}</span>}</td>
               <td>{meta.stations.find((s) => s.id === r.station)!.name}</td><td className="font-semibold">{r.title}<span className="block"><Link className="font-semibold text-teal underline" href={`/analyst/anomalies?pollutant=${r.pollutant}`} onClick={() => { setStation(r.station); setDate(r.date); }}>Investigate</Link></span></td><td><span className="block min-w-48 whitespace-normal">{r.detail}</span></td>
-              <td><select aria-label="Status" disabled={data.readOnly} className="field disabled:opacity-60" value={r.status} onChange={(e) => save(r, { status: e.target.value })}>{data.statuses.map((s) => <option key={s} value={s}>{cap(s)}</option>)}</select></td>
-              <td><input aria-label="Note" disabled={data.readOnly} className="field w-32 disabled:opacity-60" maxLength={1000} defaultValue={r.note} placeholder="Add a note" onBlur={(e) => e.target.value !== r.note && save(r, { note: e.target.value })} /></td>
+              <td><select aria-label="Status" className="field" value={r.status} onChange={(e) => save(r, { status: e.target.value })}>{data.statuses.map((s) => <option key={s} value={s}>{cap(s)}</option>)}</select></td>
+              <td><input aria-label="Note" className="field w-32" maxLength={1000} defaultValue={r.note} placeholder="Add a note" onBlur={(e) => e.target.value !== r.note && save(r, { note: e.target.value })} /></td>
             </tr>
           ))}</tbody>
         </table>
         {rows.length === 0 && <p className="p-4 text-sm text-muted">No alerts match. Try the other period or any status.</p>}
       </div>
-      <p className="mt-2 text-xs text-muted">{rows.length > 200 ? `Newest 200 of ${rows.length} shown. Narrow by city or status. ` : `${rows.length} alerts. `}{data.readOnly ? "Status and notes are read-only on the public site." : "Status and notes are saved on this computer and survive data rebuilds."}</p>
+      <p className="mt-2 text-xs text-muted">{rows.length > 200 ? `Newest 200 of ${rows.length} shown. Narrow by city or status. ` : `${rows.length} alerts. `}Status and notes are saved in this browser only.</p>
     </div>
   );
 }

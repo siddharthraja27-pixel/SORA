@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "start": "serve out -l 3000",
+    "typecheck": "tsc --noEmit",
+    "postbuild": "node scripts/flatten.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -26,6 +27,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "serve": "^14.2.8",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   }

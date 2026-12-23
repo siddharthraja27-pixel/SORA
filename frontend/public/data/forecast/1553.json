@@ -1,0 +1,1 @@
+{"available":false,"reason":"Too few valid days at the end of the record.","method":"Ridge regression on log daily PM2.5 (recent days, 7 and 30 day means, time of year, usual level for the target date). Errors come from rolling-origin backtests: each month is predicted using only earlier data."}

@@ -2,18 +2,27 @@
 
 Air-quality records, explained. Two views (Everyday, Analyst) over one intelligence engine.
 
+The site is static: no server or database runs behind it. The recorded data is prepared once into
+files under `frontend/public/data/`, and the browser reads those.
+
 ## Run
 
-    powershell -ExecutionPolicy Bypass -File start.ps1     # http://localhost:3000
+    powershell -ExecutionPolicy Bypass -File start.ps1     # http://localhost:3000, needs Node.js
 
-Rebuild after changing data or pipeline code: `cd backend; ..\.venv\Scripts\python -m sora.build`, then restart.
-Tests: `cd backend; ..\.venv\Scripts\python -m pytest`
+## Updating the data
+
+Only needed after changing the dataset or the pipeline (needs Python, `backend/requirements.txt`):
+
+    cd backend
+    ..\.venv\Scripts\python -m sora.build      # raw CSVs -> database
+    ..\.venv\Scripts\python -m sora.export     # database -> frontend/public/data
+    ..\.venv\Scripts\python -m pytest          # tests
+
+Commit the new files and Vercel redeploys.
 
 ## Deploying
 
-Vercel builds two services from this repo (`vercel.json`): the Next.js app in `frontend/` and the API in
-`backend/`. The API ships with `backend/data/sora.db`; after changing data or pipeline code, rebuild it and
-commit it. Investigation notes are read-only on the public site.
+Import this repository at https://vercel.com/new and deploy. `vercel.json` holds all the settings.
 
 ## Layout
 
@@ -29,10 +38,12 @@ commit it. Investigation notes are read-only on the public site.
 | Notifications | `notify.py` |
 | Thresholds | `standards.py` |
 | Heatmaps, city summaries, insights, alerts | `analytics.py` |
-| Investigation status (saved in `data/investigations.db`) | `cases.py` |
-| Data access, HTTP | `store.py`, `api.py` |
+| Investigation status (the site saves it in the browser) | `cases.py` |
+| Data access, assembling results | `store.py`, `api.py` |
+| Writing the site's data files | `export.py` |
 
-The frontend (`frontend/`) only presents what the API returns.
+Everything in the table runs on your computer, not on the website. In the browser, `frontend/lib/local.ts`
+only looks up, filters and averages the prepared values.
 
 ## Screens
 

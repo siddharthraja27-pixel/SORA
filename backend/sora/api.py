@@ -204,7 +204,7 @@ def anomalies(station: int | None = None, pollutant: str | None = None, start: s
     if pollutant:
         found = found[found.pollutant == check_pollutant(pollutant)]
     return {"method": anomaly.METHOD, "total": len(found),
-            "rows": records(found.sort_values("date", ascending=False).head(500).round(2))}
+            "rows": records(found.sort_values("date", ascending=False, kind="stable").head(500).round(2))}
 
 
 @app.get("/api/investigate")
@@ -218,7 +218,9 @@ def investigate(station: int, date: str, pollutant: str = "pm25"):
     city = STATIONS[station][1]
     peers = [{"station": s, "value": num(station_daily(s)[key].get(when))}
              for s, v in STATIONS.items() if v[1] == city]
-    distance = np.abs(d.index.day_of_year - when.day_of_year)
+    # Same reference year as the exported "typical weather", so both give the same figures.
+    reference = when if (when.month, when.day) == (2, 29) else when.replace(year=2025)
+    distance = np.abs(d.index.day_of_year - reference.day_of_year)
     near = d[np.minimum(distance, 365 - distance) <= anomaly.WINDOW]
     weather = [{"key": k, "value": num(d.loc[when, k], 1), "typical": num(near[k].median(), 1)}
                for k in ("temp", "rh", "wind", "rain")]
